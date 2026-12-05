@@ -1,0 +1,12 @@
+{
+  "name": "cindy-pstack",
+  "interface": {
+    "displayName": "pstack for Cindy"
+  },
+  "plugins": [
+    {
+      "name": "pstack",
+      "source": "./pstack"
+    }
+  ]
+}

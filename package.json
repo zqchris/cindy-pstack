@@ -1,0 +1,15 @@
+{
+  "name": "cindy-pstack",
+  "private": true,
+  "version": "0.15.51",
+  "type": "module",
+  "description": "Distilled Cindy plugin & auto-updating Custom Git Marketplace for Lauren Tan's pstack (cursor/plugins/pstack)",
+  "scripts": {
+    "distill": "node scripts/distill.mjs",
+    "sync": "node scripts/sync-upstream.mjs",
+    "test": "node --test tests/contract.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

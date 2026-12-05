@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 3,
+  "id": "pstack",
+  "name": "pstack",
+  "description": "Lauren Tan (@poteto)'s rigorous engineering skill stack distilled for Cindy: /poteto-mode orchestrator, 22+ playbooks, 30+ workflow skills, 24 principles, and native Cindy model-picker settings.",
+  "whenToUse": "Use when the user asks for pstack, /poteto-mode, /pstack-help, rigorous engineering playbooks (bug-fix, feature, refactoring, perf, shipping, babysit, arena, swarm, interrogate, unslop, statechart, tdd, how, why), or engineering principles.",
+  "version": "0.15.51",
+  "releaseNotes": "Synced with upstream cursor/plugins/pstack v0.15.51 (aa9d1df): 22 playbooks, 33 workflow skills, 24 principles, and 10 guide chapters.",
+  "minCindyVersion": "0.1.126",
+  "author": "Lauren Tan (@poteto) · Cindy distillation",
+  "icon": "assets/icon.png",
+  "entry": "main.js",
+  "command": "pstack",
+  "settingsHtml": "settings.html",
+  "locales": {
+    "en": "locales/en.json",
+    "zh-CN": "locales/zh-CN.json"
+  },
+  "readme": {
+    "en": "README.md",
+    "zh-CN": "README.zh-CN.md"
+  },
+  "skill": {
+    "items": [
+      {
+        "dir": "skills/poteto-mode",
+        "name": "poteto-mode",
+        "description": "poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /poteto-mode, or requests to work in this style."
+      },
+      {
+        "dir": "skills/pstack-help",
+        "name": "pstack-help",
+        "description": "Guides users through pstack setup, /poteto-mode, and picking the skill, playbook, or principle for a task. Type /pstack-help with a question."
+      }
+    ]
+  },
+  "manual": {
+    "items": [
+      {
+        "dir": "manual/cindy-runtime",
+        "name": "cindy-runtime",
+        "description": "Cursor-to-Cindy primitive translation table (subagents, role models via get_role_models, cindy-github PR cards, cindy_scheduler, browser/simulator verification). Read once before executing pstack playbooks."
+      },
+      {
+        "dir": "manual/playbooks",
+        "name": "playbooks",
+        "description": "Index and full steps for all 22 pstack engineering playbooks (bug-fix, feature, refactoring, perf-issue, shipping, babysit, autonomous-run, etc.)."
+      },
+      {
+        "dir": "manual/skills",
+        "name": "skills",
+        "description": "Index and full instructions for all 33 pstack workflow skills (architect, arena, swarm, interrogate, how, why, tdd, unslop, statechart, etc.) plus subagent personas."
+      },
+      {
+        "dir": "manual/principles",
+        "name": "principles",
+        "description": "Index and full leaf cards for all 24 pstack engineering principles (laziness-protocol, attack-the-premise, prove-it-works, etc.)."
+      },
+      {
+        "dir": "manual/guide",
+        "name": "guide",
+        "description": "Official 10-chapter pstack practical guide covering setup, prompting, understanding, design, verification, overnight runs, and recipes."
+      }
+    ]
+  },
+  "tools": [
+    {
+      "name": "get_role_models",
+      "description": "Read the user's pstack reasoning budget and per-role Cindy model routes configured in plugin Settings (replaces ~/.cursor/rules/pstack-models.mdc).",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_catalog",
+      "description": "List all distilled pstack playbooks, workflow skills, engineering principles, guide chapters, and upstream sync metadata.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "all",
+              "playbooks",
+              "skills",
+              "principles",
+              "guide"
+            ],
+            "description": "Filter catalog section (default: all)."
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}

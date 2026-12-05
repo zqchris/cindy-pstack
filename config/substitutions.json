@@ -1,0 +1,39 @@
+{
+  "description": "Deterministic Cursor -> Cindy translation rules applied during distillation. Keep upstream prose intact wherever possible; route runtime differences through manual/cindy-runtime/MANUAL.md.",
+  "globalReplacements": [
+    {
+      "pattern": "`~/.cursor/rules/pstack-models.mdc`",
+      "replacement": "pstack role-model settings (`ghost_call({ ghost_id: \"pstack\", tool: \"get_role_models\", args: {} })`)"
+    },
+    {
+      "pattern": "~/.cursor/rules/pstack-models.mdc",
+      "replacement": "Cindy pstack role-model settings (`get_role_models`)"
+    },
+    {
+      "pattern": "`/setup-pstack`",
+      "replacement": "Cindy Plugins → pstack → Settings (or `get_role_models`)"
+    },
+    {
+      "pattern": "`/poteto-help`",
+      "replacement": "`/pstack-help`"
+    },
+    {
+      "pattern": "`~/.cursor/plugins/`",
+      "replacement": "the installed Cindy `pstack` plugin manuals (`ghost_manual({ ghost_id: \"pstack\", path: \"...\" })`)"
+    },
+    {
+      "pattern": "~/.cursor/plugins/",
+      "replacement": "the installed Cindy pstack plugin manuals"
+    }
+  ],
+  "denylist": [
+    {
+      "regex": "~\\/\\.cursor\\/rules\\/pstack-models\\.mdc",
+      "reason": "Unmapped Cursor model rule path leaked into distilled output"
+    },
+    {
+      "regex": "~\\/\\.cursor\\/plugins\\/",
+      "reason": "Unmapped Cursor plugin directory leaked into distilled output"
+    }
+  ]
+}

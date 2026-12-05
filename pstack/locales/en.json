@@ -1,0 +1,18 @@
+{
+  "name": "pstack",
+  "description": "Lauren Tan (@poteto)'s rigorous engineering skill stack distilled for Cindy: /poteto-mode orchestrator, 22+ playbooks, 30+ workflow skills, 24 engineering principles, and native Cindy model-picker settings.",
+  "whenToUse": "Use when the user asks for pstack, /poteto-mode, /pstack-help, rigorous engineering playbooks (bug-fix, feature, refactoring, perf, shipping, babysit, arena, swarm, interrogate, unslop, statechart, tdd, how, why), or engineering principles.",
+  "tools": {
+    "get_role_models": {
+      "description": "Read the user's pstack reasoning budget and per-role Cindy model routes configured in plugin Settings (replaces ~/.cursor/rules/pstack-models.mdc)."
+    },
+    "list_catalog": {
+      "description": "List all distilled pstack playbooks, workflow skills, engineering principles, guide pages, and upstream sync metadata.",
+      "parameters": {
+        "/properties/category": {
+          "description": "Filter catalog section: all, playbooks, skills, principles, or guide."
+        }
+      }
+    }
+  }
+}

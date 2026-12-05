@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pstack Settings</title>
+  <link rel="stylesheet" href="/settings.css">
+</head>
+<body>
+  <main class="root">
+    <section class="card meta-bar" aria-label="Upstream sync info">
+      <div class="meta-text">
+        <div class="meta-title" id="meta-title">pstack</div>
+        <div class="meta-sub" id="meta-sub">Loading upstream info…</div>
+      </div>
+      <span class="pill" id="meta-version">v—</span>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 id="budget-heading">Reasoning Budget</h2>
+        <p class="hint" id="budget-hint">Sets the default reasoning intensity for pstack subagents.</p>
+      </div>
+      <div class="segmented" role="radiogroup" aria-labelledby="budget-heading" id="budget-group">
+        <button type="button" class="seg-btn" data-budget="large" aria-pressed="true">Large</button>
+        <button type="button" class="seg-btn" data-budget="medium" aria-pressed="false">Medium</button>
+        <button type="button" class="seg-btn" data-budget="small" aria-pressed="false">Small</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 id="single-roles-heading">Role Models</h2>
+        <p class="hint" id="single-roles-hint">Leave unset to inherit the current task's model.</p>
+      </div>
+      <div class="role-list" id="single-roles"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 id="panel-roles-heading">Multi-Model Panels</h2>
+        <p class="hint" id="panel-roles-hint">Optional seats for Arena runners, cross-judges, and Interrogate reviewers.</p>
+      </div>
+      <div class="role-list" id="panel-roles"></div>
+    </section>
+
+    <footer class="footer">
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+      <button type="button" class="btn btn-ghost" id="reset-btn">Reset defaults</button>
+    </footer>
+  </main>
+  <script src="/settings.js"></script>
+</body>
+</html>

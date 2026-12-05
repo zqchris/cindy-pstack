@@ -1,0 +1,18 @@
+{
+  "name": "pstack",
+  "description": "Lauren Tan (@poteto) 严谨工程技能栈的 Cindy 蒸馏版：内置 /poteto-mode 总控入口、22+ 工程剧本、30+ 工作流技能、24 条工程原则，以及 Cindy 原生角色模型选择器设置页。",
+  "whenToUse": "当用户提到 pstack、/poteto-mode、/pstack-help，或需要严谨工程剧本与工作流（bug-fix、feature、refactoring、perf、shipping、babysit、arena、swarm、interrogate、unslop、statechart、tdd、how、why）及工程原则时使用。",
+  "tools": {
+    "get_role_models": {
+      "description": "读取用户在插件设置页配置的 pstack 推理预算与分角色 Cindy 模型路由（替代 ~/.cursor/rules/pstack-models.mdc）。"
+    },
+    "list_catalog": {
+      "description": "列出所有已蒸馏的 pstack 剧本、工作流技能、工程原则、指南文档以及上游同步版本信息。",
+      "parameters": {
+        "/properties/category": {
+          "description": "按分类筛选目录：all、playbooks、skills、principles 或 guide。"
+        }
+      }
+    }
+  }
+}
