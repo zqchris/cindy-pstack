@@ -1,6 +1,6 @@
 {
   "name": "pstack",
-  "description": "Lauren Tan (@poteto) 的严谨工程技能栈（Cindy 适配版）：内置 /poteto-mode 总控、22+ 工程剧本、30+ 工作流技能、24 条工程原则、原生模型选择器设置页，免 Token 自动增量同步官方 Markdown 文档更新。",
+  "description": "Lauren Tan (@poteto) 开源的严谨工程技能栈（Cindy 适配版）：装完即用 /poteto-mode 与 /pstack-help，内置 22+ 工程剧本、33+ 工作流、24 条工程原则与原生分角色选模设置，免 Token 自动同步官方最新文档。",
   "whenToUse": "当用户提到 pstack、/poteto-mode、/pstack-help，或需要严谨工程剧本与工作流（bug-fix、feature、refactoring、perf、shipping、babysit、arena、swarm、interrogate、unslop、statechart、tdd、how、why）及工程原则时使用。",
   "tools": {
     "read_doc": {

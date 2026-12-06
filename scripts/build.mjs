@@ -397,7 +397,7 @@ function main() {
       id: 'pstack',
       name: 'pstack',
       description:
-        "Lauren Tan (@poteto)'s rigorous engineering skill stack natively adapted for Cindy: /poteto-mode orchestrator, 22+ playbooks, 30+ workflow skills, 24 principles, Cindy model-picker settings, and automatic zero-token upstream Markdown sync.",
+        "Lauren Tan (@poteto)'s open-source rigorous engineering skill stack for Cindy: start any coding task with /poteto-mode or /pstack-help for 22+ playbooks, 33+ workflow skills, 24 principles, native role-model settings, and automatic zero-token upstream sync.",
       whenToUse:
         'Use when the user asks for pstack, /poteto-mode, /pstack-help, rigorous engineering playbooks (bug-fix, feature, refactoring, perf, shipping, babysit, arena, swarm, interrogate, unslop, statechart, tdd, how, why), or engineering principles.',
       version: upstreamConfig.pluginVersion,
