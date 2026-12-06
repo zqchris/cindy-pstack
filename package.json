@@ -1,7 +1,7 @@
 {
   "name": "cindy-pstack",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Cindy-native adapter for Lauren Tan's pstack (cursor/plugins/pstack) with bundled offline snapshot and zero-token automatic upstream Markdown sync.",
   "scripts": {

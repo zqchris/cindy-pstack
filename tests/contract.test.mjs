@@ -74,8 +74,14 @@ test('ghost.json satisfies Cindy v3 manifest, strict minimal permissions, and cl
   assert.ok(manifest.releaseNotes && typeof manifest.releaseNotes === 'string');
 
   // Required files exist
-  assert.ok(fs.existsSync(path.join(PLUGIN_DIR, manifest.icon)), 'icon must exist');
+  const iconFile = path.join(PLUGIN_DIR, manifest.icon);
+  assert.ok(fs.existsSync(iconFile), 'icon must exist');
   assert.ok(manifest.icon.endsWith('.png'), 'icon must be PNG');
+  const iconDataUrl = `data:image/png;base64,${fs.readFileSync(iconFile).toString('base64')}`;
+  assert.ok(
+    iconDataUrl.length <= 200_000,
+    `icon base64 data URL (${iconDataUrl.length} chars) must stay under Cindy mobile 256,000-char avatar limit`,
+  );
   assert.ok(fs.existsSync(path.join(PLUGIN_DIR, manifest.entry)), 'entry main.js must exist');
   assert.ok(fs.existsSync(path.join(PLUGIN_DIR, manifest.settingsHtml)), 'settingsHtml must exist');
   assert.ok(fs.existsSync(path.join(PLUGIN_DIR, 'bundle.json')), 'offline bundle.json must exist');
