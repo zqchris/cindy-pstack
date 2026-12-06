@@ -382,23 +382,23 @@ async function fetchMarkdownBatch(sha, repoPaths) {
 }
 
 async function syncUpstream({ force = false } = {}) {
+  const bundle = await loadActiveBundle();
+  const meta = memoryMeta || {};
+  const now = Date.now();
+  const lastCheckedMs = meta.lastCheckedAt ? Date.parse(meta.lastCheckedAt) : 0;
+
+  if (!force && lastCheckedMs && now - lastCheckedMs < SYNC_TTL_MS) {
+    return {
+      ok: true,
+      updated: false,
+      skipped: true,
+      syncMeta: buildPublicSyncMeta(bundle, meta),
+    };
+  }
+
   if (inFlightSync) return await inFlightSync;
 
   const task = (async () => {
-    const bundle = await loadActiveBundle();
-    const meta = memoryMeta || {};
-    const now = Date.now();
-    const lastCheckedMs = meta.lastCheckedAt ? Date.parse(meta.lastCheckedAt) : 0;
-
-    if (!force && lastCheckedMs && now - lastCheckedMs < SYNC_TTL_MS) {
-      return {
-        ok: true,
-        updated: false,
-        skipped: true,
-        syncMeta: buildPublicSyncMeta(bundle, meta),
-      };
-    }
-
     try {
       // Step 1: Zero-API-quota probe via raw.githubusercontent.com
       const rawPluginText = await fetchRawText(`${RAW_BASE}/${UPSTREAM_BRANCH}/${UPSTREAM_PATH}/plugin.json`);

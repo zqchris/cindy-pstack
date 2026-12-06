@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run Cindy plugin contract tests
-        run: node --test tests/contract.test.mjs
+      - name: Run Cindy plugin contract and runtime tests
+        run: node --test tests/contract.test.mjs tests/runtime.test.mjs
