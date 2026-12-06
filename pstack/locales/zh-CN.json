@@ -1,16 +1,35 @@
 {
   "name": "pstack",
-  "description": "Lauren Tan (@poteto) 严谨工程技能栈的 Cindy 蒸馏版：内置 /poteto-mode 总控入口、22+ 工程剧本、30+ 工作流技能、24 条工程原则，以及 Cindy 原生角色模型选择器设置页。",
+  "description": "Lauren Tan (@poteto) 的严谨工程技能栈（Cindy 适配版）：内置 /poteto-mode 总控、22+ 工程剧本、30+ 工作流技能、24 条工程原则、原生模型选择器设置页，免 Token 自动增量同步官方 Markdown 文档更新。",
   "whenToUse": "当用户提到 pstack、/poteto-mode、/pstack-help，或需要严谨工程剧本与工作流（bug-fix、feature、refactoring、perf、shipping、babysit、arena、swarm、interrogate、unslop、statechart、tdd、how、why）及工程原则时使用。",
   "tools": {
-    "get_role_models": {
-      "description": "读取用户在插件设置页配置的 pstack 推理预算与分角色 Cindy 模型路由（替代 ~/.cursor/rules/pstack-models.mdc）。"
+    "read_doc": {
+      "description": "按路径读取最新的 pstack 文档（如 poteto-mode、pstack-help、playbooks/bug-fix、skills/arena、principles/principle-laziness-protocol、agents/comment-sicko、guide/02-poteto-mode）。优先返回自动同步的最新版，离线时无缝回退包内快照。",
+      "parameters": {
+        "/properties/path": {
+          "description": "文档路径，如 poteto-mode、playbooks/bug-fix、skills/arena 或 principles/principle-laziness-protocol。"
+        },
+        "/properties/refresh": {
+          "description": "设为 true 时在返回前主动检查一次官方仓库更新。"
+        }
+      }
     },
     "list_catalog": {
-      "description": "列出所有已蒸馏的 pstack 剧本、工作流技能、工程原则、指南文档以及上游同步版本信息。",
+      "description": "列出所有可用的 pstack 剧本、工作流技能、工程原则、子代理角色、指南文档以及当前官方同步状态。",
       "parameters": {
         "/properties/category": {
-          "description": "按分类筛选目录：all、playbooks、skills、principles 或 guide。"
+          "description": "按分类筛选目录：all、playbooks、skills、principles、agents 或 guide。"
+        }
+      }
+    },
+    "get_role_models": {
+      "description": "读取用户在插件设置页配置的 pstack 推理预算与分角色 Cindy 模型路由。"
+    },
+    "sync_upstream": {
+      "description": "免 Token 只读检查官方 cursor/plugins/pstack 的最新 Markdown 文档更新，并增量缓存到插件私有目录。",
+      "parameters": {
+        "/properties/force": {
+          "description": "设为 true 时跳过 6 小时冷却时间，立即检查官方更新。"
         }
       }
     }

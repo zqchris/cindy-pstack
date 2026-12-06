@@ -53,7 +53,7 @@ function parseFrontmatter(content) {
   return map;
 }
 
-test('Custom Git Marketplace manifest points cleanly to ./pstack', () => {
+test('Marketplace manifest points cleanly to ./pstack', () => {
   const market = readJson(MARKETPLACE_PATH);
   assert.equal(typeof market.name, 'string');
   assert.ok(market.name.length > 0);
@@ -64,7 +64,7 @@ test('Custom Git Marketplace manifest points cleanly to ./pstack', () => {
   assert.ok(fs.existsSync(path.join(REPO_ROOT, entry.source, 'ghost.json')));
 });
 
-test('ghost.json satisfies Cindy v3 manifest and silent-update permission invariance', () => {
+test('ghost.json satisfies Cindy v3 manifest, strict minimal permissions, and clean copy', () => {
   const manifest = readJson(path.join(PLUGIN_DIR, 'ghost.json'));
   assert.equal(manifest.schemaVersion, 3);
   assert.equal(manifest.id, 'pstack');
@@ -78,23 +78,28 @@ test('ghost.json satisfies Cindy v3 manifest and silent-update permission invari
   assert.ok(manifest.icon.endsWith('.png'), 'icon must be PNG');
   assert.ok(fs.existsSync(path.join(PLUGIN_DIR, manifest.entry)), 'entry main.js must exist');
   assert.ok(fs.existsSync(path.join(PLUGIN_DIR, manifest.settingsHtml)), 'settingsHtml must exist');
+  assert.ok(fs.existsSync(path.join(PLUGIN_DIR, 'bundle.json')), 'offline bundle.json must exist');
   assert.ok(fs.existsSync(path.join(PLUGIN_DIR, 'THIRD-PARTY-LICENSES.txt')), 'MIT attribution must exist');
+
+  // Strict network host allowlist: only GitHub official public read-only hosts
+  assert.deepEqual(manifest.network?.hosts, ['raw.githubusercontent.com', 'api.github.com']);
+  assert.equal(manifest.fs, true);
+  assert.equal(manifest.node, undefined);
+  assert.equal(manifest.agent, undefined);
+  assert.equal(manifest.subscribe, undefined);
 
   // Locales and README
   assert.ok(manifest.locales?.en && fs.existsSync(path.join(PLUGIN_DIR, manifest.locales.en)));
   assert.ok(manifest.readme?.en && fs.existsSync(path.join(PLUGIN_DIR, manifest.readme.en)));
   for (const [, rel] of Object.entries(manifest.locales)) {
-    const loc = readJson(path.join(PLUGIN_DIR, rel));
+    const raw = fs.readFileSync(path.join(PLUGIN_DIR, rel), 'utf8');
+    assert.equal(raw.includes('蒸馏'), false, `Unexpected wording in ${rel}`);
+    const loc = JSON.parse(raw);
     assert.equal(loc.releaseNotes, undefined, 'locales/*.json must not include releaseNotes');
   }
-
-  // Permission invariance: zero network/fs/node/agent/subscribe permissions so Cindy auto-updates silently
-  for (const forbidden of ['network', 'fs', 'node', 'cindy', 'agent', 'subscribe', 'panel', 'mainView']) {
-    assert.equal(
-      manifest[forbidden],
-      undefined,
-      `Permission "${forbidden}" must remain absent to preserve silent auto-updates`,
-    );
+  for (const [, rel] of Object.entries(manifest.readme)) {
+    const raw = fs.readFileSync(path.join(PLUGIN_DIR, rel), 'utf8');
+    assert.equal(raw.includes('蒸馏'), false, `Unexpected wording in ${rel}`);
   }
 });
 
@@ -139,31 +144,23 @@ test('Manual units obey Cindy strict Markdown-only, no-frontmatter, <=64KB, no-s
   }
 });
 
-test('catalog.json paths all resolve and denylist passes across distilled markdown', () => {
-  const catalog = readJson(path.join(PLUGIN_DIR, 'catalog.json'));
-  assert.ok(catalog.playbooks.length >= 15, 'Expected distilled playbooks');
-  assert.ok(catalog.skills.length >= 25, 'Expected distilled workflow skills');
-  assert.ok(catalog.principles.length >= 20, 'Expected distilled principles');
-
-  for (const list of [catalog.playbooks, catalog.skills, catalog.principles, catalog.guide]) {
-    for (const item of list) {
-      const full = path.join(PLUGIN_DIR, 'manual', item.manualPath);
-      assert.ok(fs.existsSync(full), `catalog.json manualPath missing on disk: ${item.manualPath}`);
-    }
-  }
+test('Offline bundle.json is complete and passes denylist scan', () => {
+  const bundle = readJson(path.join(PLUGIN_DIR, 'bundle.json'));
+  assert.equal(bundle.schema, 1);
+  assert.ok(bundle.docs['poteto-mode'], 'bundle must include poteto-mode');
+  assert.ok(bundle.docs['pstack-help'], 'bundle must include pstack-help');
+  assert.ok(bundle.catalog.playbooks.length >= 15, 'Expected bundled playbooks');
+  assert.ok(bundle.catalog.skills.length >= 25, 'Expected bundled workflow skills');
+  assert.ok(bundle.catalog.principles.length >= 20, 'Expected bundled principles');
+  assert.ok(bundle.catalog.agents.length >= 2, 'Expected bundled subagent personas');
 
   const substitutions = readJson(SUBSTITUTIONS_PATH);
   const denylist = substitutions.denylist.map((d) => ({ re: new RegExp(d.regex, 'g'), reason: d.reason }));
-  const allFiles = [
-    ...walkFiles(path.join(PLUGIN_DIR, 'skills')),
-    ...walkFiles(path.join(PLUGIN_DIR, 'manual')),
-  ].filter((f) => f.endsWith('.md'));
 
-  for (const file of allFiles) {
-    if (file.endsWith('cindy-runtime/MANUAL.md') || file.endsWith('skills/setup-pstack.md')) continue;
-    const text = fs.readFileSync(file, 'utf8');
+  for (const [docKey, entry] of Object.entries(bundle.docs)) {
+    if (docKey === 'skills/setup-pstack') continue;
     for (const rule of denylist) {
-      assert.equal(rule.re.test(text), false, `Denylist hit in ${path.relative(PLUGIN_DIR, file)}: ${rule.reason}`);
+      assert.equal(rule.re.test(entry.content), false, `Denylist hit in bundle doc ${docKey}: ${rule.reason}`);
       rule.re.lastIndex = 0;
     }
   }

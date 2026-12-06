@@ -1,8 +1,18 @@
 const COPY = {
   en: {
-    metaTitle: 'pstack (Distilled from cursor/plugins)',
-    metaSub: (c) =>
-      `${c.playbooks.length} playbooks · ${c.skills.length} skills · ${c.principles.length} principles · upstream ${c.upstream.sha.slice(0, 7)}`,
+    metaTitle: 'pstack · Official Sync',
+    metaSub: (m) =>
+      `${m.counts.playbooks} playbooks · ${m.counts.skills} skills · ${m.counts.principles} principles · cursor/plugins @ ${m.shortSha}`,
+    metaSync: (m) => {
+      const src = m.source === 'synced' ? 'Live-synced' : 'Bundled snapshot';
+      const ts = m.lastCheckedAt ? new Date(m.lastCheckedAt).toLocaleString() : '—';
+      return `${src} · Auto-checks every 6h (no token) · Last checked: ${ts}`;
+    },
+    syncBtn: 'Check updates',
+    syncing: 'Checking cursor/plugins…',
+    syncUpdated: (m) => `Updated to upstream v${m.upstreamVersion} (${m.shortSha}).`,
+    syncUpToDate: 'Already up to date with cursor/plugins/pstack.',
+    syncError: (msg) => `Check skipped (using local cache): ${msg}`,
     budgetHeading: 'Reasoning Budget',
     budgetHint: 'Default reasoning intensity guidance for pstack delegates.',
     budgets: {
@@ -15,7 +25,6 @@ const COPY = {
     panelHeading: 'Multi-Model Panels',
     panelHint: 'Optional seats for Arena runners, cross-judges, and Interrogate reviewers.',
     inheritLabel: 'Inherit current task',
-    pickBtn: 'Choose model',
     addSeat: '+ Add seat',
     clearBtn: 'Clear',
     resetBtn: 'Reset defaults',
@@ -34,9 +43,19 @@ const COPY = {
     },
   },
   'zh-CN': {
-    metaTitle: 'pstack（蒸馏自 cursor/plugins）',
-    metaSub: (c) =>
-      `${c.playbooks.length} 个剧本 · ${c.skills.length} 个工作流 · ${c.principles.length} 条原则 · 上游 ${c.upstream.sha.slice(0, 7)}`,
+    metaTitle: 'pstack · 官方自动同步',
+    metaSub: (m) =>
+      `${m.counts.playbooks} 个剧本 · ${m.counts.skills} 个工作流 · ${m.counts.principles} 条原则 · 官方 ${m.shortSha}`,
+    metaSync: (m) => {
+      const src = m.source === 'synced' ? '已同步最新' : '内置离线快照';
+      const ts = m.lastCheckedAt ? new Date(m.lastCheckedAt).toLocaleString() : '—';
+      return `${src} · 每 6 小时自动同步（免 Token）· 上次检查：${ts}`;
+    },
+    syncBtn: '立即检查更新',
+    syncing: '正在检查官方更新…',
+    syncUpdated: (m) => `已更新至官方 v${m.upstreamVersion}（${m.shortSha}）`,
+    syncUpToDate: '已是官方最新版本',
+    syncError: (msg) => `检查失败，继续使用本地缓存：${msg}`,
     budgetHeading: '推理预算',
     budgetHint: '设置 pstack 子代理默认的推理深度档位。',
     budgets: {
@@ -49,7 +68,6 @@ const COPY = {
     panelHeading: '多模型评审席位',
     panelHint: '可选配置 Arena 竞速、交叉裁判与 Interrogate 评审的多模型席位。',
     inheritLabel: '跟随当前任务',
-    pickBtn: '选择模型',
     addSeat: '+ 添加席位',
     clearBtn: '清除',
     resetBtn: '恢复默认',
@@ -73,7 +91,8 @@ const SINGLE_ROLE_KEYS = ['code', 'prose_and_judgment', 'swarm_workers'];
 const PANEL_ROLE_KEYS = ['arena_runners', 'arena_cross_judge', 'interrogate_reviewers'];
 
 let locale = 'en';
-let catalog = null;
+let syncMeta = null;
+let pendingSyncRequestId = null;
 let state = {
   budget: 'large',
   roles: {
@@ -85,6 +104,8 @@ let state = {
     interrogate_reviewers: [],
   },
 };
+
+const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cindy-pstack') : null;
 
 function t() {
   return COPY[locale] ?? COPY.en;
@@ -111,18 +132,15 @@ function setStatus(text) {
 async function persist() {
   setStatus(t().saving);
   try {
+    const payload = { ...state, ...(syncMeta ? { syncMeta } : {}) };
     const res = await fetch('/kv', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state),
+      body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     setStatus(t().saved);
-    try {
-      new BroadcastChannel('cindy-pstack').postMessage({ type: 'settings-changed' });
-    } catch {
-      // ignore
-    }
+    channel?.postMessage({ type: 'settings-changed' });
   } catch {
     setStatus(t().saveError);
   }
@@ -155,6 +173,7 @@ function render() {
   const c = t();
   document.documentElement.lang = locale;
   document.getElementById('meta-title').textContent = c.metaTitle;
+  document.getElementById('sync-btn').textContent = c.syncBtn;
   document.getElementById('budget-heading').textContent = c.budgetHeading;
   document.getElementById('budget-hint').textContent = c.budgetHint;
   document.getElementById('single-roles-heading').textContent = c.singleHeading;
@@ -163,9 +182,10 @@ function render() {
   document.getElementById('panel-roles-hint').textContent = c.panelHint;
   document.getElementById('reset-btn').textContent = c.resetBtn;
 
-  if (catalog) {
-    document.getElementById('meta-sub').textContent = c.metaSub(catalog);
-    document.getElementById('meta-version').textContent = `v${catalog.upstream.pluginVersion}`;
+  if (syncMeta) {
+    document.getElementById('meta-version').textContent = `v${syncMeta.upstreamVersion}`;
+    document.getElementById('meta-sub').textContent = c.metaSub(syncMeta);
+    document.getElementById('meta-sync').textContent = c.metaSync(syncMeta);
   }
 
   for (const btn of document.querySelectorAll('#budget-group .seg-btn')) {
@@ -321,11 +341,32 @@ async function loadHostLocale() {
   }
 }
 
+async function triggerSyncNow() {
+  const btn = document.getElementById('sync-btn');
+  const c = t();
+  btn.disabled = true;
+  setStatus(c.syncing);
+  try {
+    await fetch('/wake', { method: 'POST' });
+    pendingSyncRequestId = String(Date.now());
+    channel?.postMessage({ type: 'sync-now', requestId: pendingSyncRequestId });
+    setTimeout(() => {
+      if (pendingSyncRequestId) {
+        pendingSyncRequestId = null;
+        btn.disabled = false;
+      }
+    }, 30000);
+  } catch (err) {
+    btn.disabled = false;
+    setStatus(c.syncError(err instanceof Error ? err.message : 'wake failed'));
+  }
+}
+
 async function init() {
   await loadHostLocale();
 
   try {
-    const [kvRes, catRes] = await Promise.all([fetch('/kv'), fetch('/catalog.json')]);
+    const [kvRes, bundleRes] = await Promise.all([fetch('/kv'), fetch('/bundle.json')]);
     if (kvRes.ok) {
       const saved = await kvRes.json();
       if (saved && typeof saved === 'object') {
@@ -336,10 +377,28 @@ async function init() {
           for (const k of SINGLE_ROLE_KEYS) state.roles[k] = saved.roles[k] ?? null;
           for (const k of PANEL_ROLE_KEYS) state.roles[k] = Array.isArray(saved.roles[k]) ? saved.roles[k] : [];
         }
+        if (saved.syncMeta && typeof saved.syncMeta === 'object') {
+          syncMeta = saved.syncMeta;
+        }
       }
     }
-    if (catRes.ok) {
-      catalog = await catRes.json();
+    if (!syncMeta && bundleRes.ok) {
+      const bundle = await bundleRes.json();
+      syncMeta = {
+        source: 'bundled',
+        upstreamVersion: bundle.upstream.upstreamVersion,
+        sha: bundle.upstream.sha,
+        shortSha: String(bundle.upstream.sha || '').slice(0, 7),
+        syncedAt: bundle.upstream.syncedAt,
+        lastCheckedAt: bundle.upstream.syncedAt,
+        counts: {
+          playbooks: bundle.catalog.playbooks.length,
+          skills: bundle.catalog.skills.length,
+          principles: bundle.catalog.principles.length,
+          agents: bundle.catalog.agents.length,
+          guide: bundle.catalog.guide.length,
+        },
+      };
     }
   } catch {
     // keep defaults
@@ -352,6 +411,10 @@ async function init() {
       await persist();
     });
   }
+
+  document.getElementById('sync-btn').addEventListener('click', () => {
+    void triggerSyncNow();
+  });
 
   document.getElementById('reset-btn').addEventListener('click', async () => {
     state = {
@@ -369,19 +432,39 @@ async function init() {
     await persist();
   });
 
-  try {
-    const bc = new BroadcastChannel('cindy-pstack');
-    bc.addEventListener('message', async (ev) => {
-      if (ev.data?.type === 'host-context-changed') {
+  if (channel) {
+    channel.addEventListener('message', async (ev) => {
+      const data = ev?.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'host-context-changed') {
         await loadHostLocale();
         render();
+      } else if (data.type === 'sync-state' && data.syncMeta) {
+        syncMeta = data.syncMeta;
+        render();
+      } else if (data.type === 'sync-result') {
+        if (!pendingSyncRequestId || data.requestId === pendingSyncRequestId) {
+          pendingSyncRequestId = null;
+          document.getElementById('sync-btn').disabled = false;
+          if (data.syncMeta) syncMeta = data.syncMeta;
+          render();
+          const c = t();
+          if (!data.ok && data.error) setStatus(c.syncError(data.error));
+          else if (data.updated && data.syncMeta) setStatus(c.syncUpdated(data.syncMeta));
+          else setStatus(c.syncUpToDate);
+        }
       }
     });
-  } catch {
-    // ignore
   }
 
   render();
+
+  try {
+    await fetch('/wake', { method: 'POST' });
+    channel?.postMessage({ type: 'get-sync-state' });
+  } catch {
+    // non-fatal
+  }
 }
 
 void init();

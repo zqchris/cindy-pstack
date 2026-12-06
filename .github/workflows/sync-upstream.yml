@@ -1,13 +1,13 @@
-name: Sync Upstream pstack
+name: Refresh Offline Snapshot
 
 on:
   schedule:
-    # Check cursor/plugins/pstack every 6 hours
-    - cron: '17 */6 * * *'
+    # Keep the repository's bundled offline snapshot fresh (plugin itself also auto-syncs at runtime!)
+    - cron: '17 3 * * 1'
   workflow_dispatch:
     inputs:
       force:
-        description: 'Force re-distillation even if upstream SHA is unchanged'
+        description: 'Force rebuild even if upstream SHA is unchanged'
         type: boolean
         default: false
 
@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Check and distill upstream cursor/plugins/pstack
+      - name: Check and rebuild offline snapshot from cursor/plugins/pstack
         id: sync
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -48,17 +48,17 @@ jobs:
         continue-on-error: true
         run: node --test tests/contract.test.mjs
 
-      - name: Auto-publish clean sync directly to main
+      - name: Commit updated offline snapshot
         if: steps.sync.outputs.changed == 'true' && steps.validate.outcome == 'success'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add config/upstream.json package.json pstack/
           if git diff --cached --quiet; then
-            echo "No staged changes after distillation."
+            echo "No staged changes after rebuild."
             exit 0
           fi
-          git commit -s -m "chore(sync): update pstack to v${{ steps.sync.outputs.version }} (upstream ${{ steps.sync.outputs.short_sha }})"
+          git commit -s -m "chore(snapshot): refresh pstack offline bundle to v${{ steps.sync.outputs.upstream_version }} (${{ steps.sync.outputs.short_sha }})"
           git push origin HEAD:main
 
       - name: Open adaptation PR when upstream drift breaks contract
@@ -71,12 +71,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add config/upstream.json package.json pstack/
-          git commit -s -m "chore(sync): needs adaptation for upstream ${{ steps.sync.outputs.short_sha }}"
+          git commit -s -m "chore(snapshot): needs adaptation for upstream ${{ steps.sync.outputs.short_sha }}"
           git push -f origin "$BRANCH"
           gh pr create \
             --base main \
             --head "$BRANCH" \
-            --title "chore(sync): adapt upstream pstack ${{ steps.sync.outputs.short_sha }} (v${{ steps.sync.outputs.version }})" \
-            --body "Automated sync from \`cursor/plugins/pstack\` (\`${{ steps.sync.outputs.sha }}\`) failed Cindy contract or denylist checks. Inspect the workflow logs, update \`config/substitutions.json\` or \`src-overlay/\`, and re-run \`npm run distill && npm test\`." \
+            --title "chore(snapshot): adapt upstream pstack ${{ steps.sync.outputs.short_sha }} (v${{ steps.sync.outputs.upstream_version }})" \
+            --body "Automated snapshot refresh from \`cursor/plugins/pstack\` (\`${{ steps.sync.outputs.sha }}\`) failed contract or denylist checks. Inspect logs, update \`src-overlay/\` or \`scripts/build.mjs\`, and run \`npm run build && npm test\`." \
             || true
           exit 1

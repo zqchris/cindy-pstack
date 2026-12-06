@@ -1,22 +1,18 @@
 # pstack for Cindy
 
-Distilled from Lauren Tan's ([`@poteto`](https://x.com/poteto)) [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) (MIT License) and kept automatically in sync with upstream.
+Lauren Tan's ([`@poteto`](https://x.com/poteto)) [`cursor/plugins/pstack`](https://github.com/cursor/plugins/tree/main/pstack) (MIT License), natively adapted for Cindy with bundled offline docs and automatic zero-token upstream Markdown sync.
 
 > *"If you want to go fast, go deep first. pstack helps you write less, but higher quality code."*
 
-## How to Use
+## Out of the Box
 
-1. **Start rigorous tasks with `/poteto-mode`**: Describe your goal and how to verify it. `/poteto-mode` picks the right playbook, loads only the needed skills and principles on demand via Cindy manuals, and verifies before shipping.
+1. **Start rigorous tasks with `/poteto-mode`**: State your goal and how to verify it. `/poteto-mode` loads the latest instructions, picks the matching playbook, pulls in needed workflow skills and engineering principles on demand, and verifies before shipping.
 2. **Need help picking a skill?** Run `/pstack-help` with a question.
-3. **Configure role models (optional)**: Open **Settings** on this plugin page to choose your reasoning budget and per-role Cindy models (supports Smart Routing, reasoning efforts, Fast mode, and remote devices). Leave any role unset to inherit the current task's model.
+3. **Configure role models (optional)**: Open **Settings** on this plugin page to choose your reasoning budget and per-role Cindy models using Cindy's native model picker (supports Smart Routing, reasoning efforts, Fast mode, and remote devices). Leave any role unset to inherit the current task's model.
 
-## What's Inside
+## Automatic Upstream Sync (Zero Token, Markdown Only)
 
-- **2 Bundled Slash Skills**: `/poteto-mode` (with `worker.md` and runnable scripts `worktree-audit.sh` & `log.sh`) and `/pstack-help`.
-- **5 On-Demand Manual Units**:
-  - `cindy-runtime` — Cursor-to-Cindy primitive mapping (subagents, `cindy-github` PR cards, `cindy_scheduler`, `cindy_browser`, `baguette-simulator`)
-  - `playbooks` — 22+ engineering playbooks (`bug-fix`, `feature`, `refactoring`, `perf-issue`, `shipping`, `babysit`, `autonomous-run`, etc.)
-  - `skills` — 30+ standalone and composable skills (`architect`, `arena`, `swarm`, `interrogate`, `how`, `why`, `tdd`, `unslop`, `statechart`, `show-me-your-work`, etc.)
-  - `principles` — 24 engineering principles (`laziness-protocol`, `attack-the-premise`, `prove-it-works`, etc.)
-  - `guide` — 10-part official pstack guide
-- **Zero Extra Permissions**: No network, filesystem, or Node worker permissions required—so every upstream sync silently auto-updates in Cindy.
+- Ships with a complete offline snapshot so everything works immediately without internet access.
+- Every 6 hours (or via **Check updates** in Settings), the plugin checks `cursor/plugins/pstack` using public read-only HTTPS (`raw.githubusercontent.com` / `api.github.com`, no GitHub token required).
+- Only plain `.md` documentation files and `plugin.json` are synced into the plugin's private cache; no remote scripts are ever downloaded or executed.
+- If offline or rate-limited, the plugin silently keeps using the local cache or bundled snapshot.

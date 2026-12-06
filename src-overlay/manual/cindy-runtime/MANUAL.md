@@ -1,59 +1,54 @@
 # pstack on Cindy — Runtime Mapping
 
-This plugin distills Lauren Tan's [`pstack`](https://github.com/cursor/plugins/tree/main/pstack) for Cindy so it works cleanly across Claude Code, Codex, Pi, and Antigravity sessions managed by Cindy.
+This plugin natively adapts Lauren Tan's [`pstack`](https://github.com/cursor/plugins/tree/main/pstack) for Cindy (Claude Code, Codex, Pi, and Antigravity sessions managed by Cindy) and automatically syncs upstream Markdown docs from `cursor/plugins/pstack` with zero token required.
 
-Upstream skill prose is kept as close to original as possible to preserve zero-drift automatic updates. Whenever an upstream skill or playbook mentions a Cursor primitive, apply the mapping below.
+## 1. Reading the Latest Synced Docs
 
-## 1. Reading Playbooks, Skills, Principles, and Guide Pages
+Always read pstack instructions, playbooks, workflow skills, principles, agent personas, and guide chapters through the plugin's live-synced `read_doc` tool (automatically backed by the latest synced cache, falling back seamlessly to the bundled offline snapshot):
 
-Instead of looking for sibling directories under `../<name>/SKILL.md` or `~/.cursor/plugins/`, read everything on demand with `ghost_manual`:
+- **Main orchestrator:** `ghost_call({ ghost_id: "pstack", tool: "read_doc", args: { path: "poteto-mode" } })`
+- **Help guide:** `ghost_call({ ghost_id: "pstack", tool: "read_doc", args: { path: "pstack-help" } })`
+- **Playbooks (22+):** `ghost_call({ ghost_id: "pstack", tool: "read_doc", args: { path: "playbooks/<kebab-name>" } })`
+- **Workflow skills (33+):** `ghost_call({ ghost_id: "pstack", tool: "read_doc", args: { path: "skills/<name>" } })`
+- **Principles (24+):** `ghost_call({ ghost_id: "pstack", tool: "read_doc", args: { path: "principles/principle-<name>" } })`
+- **Subagent personas:** `ghost_call({ ghost_id: "pstack", tool: "read_doc", args: { path: "agents/poteto-agent" } })` and `agents/comment-sicko`
+- **Full index & sync status:** `ghost_call({ ghost_id: "pstack", tool: "list_catalog", args: {} })`
+- **Force check upstream now:** `ghost_call({ ghost_id: "pstack", tool: "sync_upstream", args: { force: true } })`
 
-- **Playbooks (22+):** `ghost_manual({ ghost_id: "pstack", path: "playbooks/MANUAL.md" })` then `ghost_manual({ ghost_id: "pstack", path: "playbooks/<kebab-name>.md" })`
-- **Workflow skills:** `ghost_manual({ ghost_id: "pstack", path: "skills/MANUAL.md" })` then `ghost_manual({ ghost_id: "pstack", path: "skills/<name>.md" })`
-- **Principles (24+):** `ghost_manual({ ghost_id: "pstack", path: "principles/MANUAL.md" })` then `ghost_manual({ ghost_id: "pstack", path: "principles/principle-<name>.md" })`
-- **Subagent prompts:** `ghost_manual({ ghost_id: "pstack", path: "skills/agents/poteto-agent.md" })` and `ghost_manual({ ghost_id: "pstack", path: "skills/agents/comment-sicko.md" })`
-- **Guide pages:** `ghost_manual({ ghost_id: "pstack", path: "guide/MANUAL.md" })`
-- **Catalog & upstream sync metadata:** `ghost_call({ ghost_id: "pstack", tool: "list_catalog", args: {} })`
+Note: If `pstack` is installed under a non-root namespace (such as `local`), pass the exact `namespace` shown by `ghost_list`.
 
-Note: If you installed `pstack` from a local/custom namespace, pass the exact `namespace` shown by `ghost_list` when calling `ghost_manual` or `ghost_call`.
+## 2. Role Models & Reasoning Budget
 
-## 2. Role Models & Reasoning Budget (Replaces `/setup-pstack`)
-
-Do **not** look for or write `~/.cursor/rules/pstack-models.mdc`.
-
-Call:
+Do not read or write `~/.cursor/rules/pstack-models.mdc`. Call:
 
 ```json
 ghost_call({ "ghost_id": "pstack", "tool": "get_role_models", "args": {} })
 ```
 
-Users configure per-role models and reasoning budget directly in **Cindy → Plugins → pstack → Settings** using Cindy's native model picker (`pickModel`, including connected providers, reasoning efforts, Fast mode, Smart Routing, and remote routes).
+Users configure per-role models and reasoning budget in **Cindy → Plugins → pstack → Settings** via Cindy's native model picker (`pickModel`).
 
-- When a role route is `null` or `"inherit-parent"`, omit the model override and run on the current session's model.
-- When a role route specifies a model/effort that the current harness's subagent API cannot set verbatim, pick the closest supported tier (`pro` / `inherit` / `flash` or equivalent model slug) and report the fallback in one line.
-- Never invent or force Cursor-specific slugs if the active Cindy harness rejects them.
+- When a role route is `null` or empty, inherit the parent session's model.
+- When a configured slug cannot be passed verbatim to the active harness's subagent API, pick the closest supported tier and note the fallback in one line.
 
 ## 3. Cursor Primitive -> Cindy Equivalent
 
 | Upstream pstack / Cursor concept | Cindy equivalent |
 | --- | --- |
-| `Task` tool / `poteto-agent` / `generalPurpose` | Active harness's native subagent tool (`invoke_subagent`, Claude Code `Agent`, Codex subagent, or `cindy_orca` workers for multi-worker teams). Start every delegate kickoff with `Read <poteto-mode-dir>/worker.md before anything else.` and tell delegates to read `ghost_manual({ ghost_id: "pstack", path: "..." })` for referenced principles/skills. |
-| `todolist` / `TodoWrite` | Active harness's checklist tool (`update_steps`, `TodoWrite`, etc.). Copy playbook steps into it before starting work. |
-| `AskQuestion` | Native structured question tool (`ask_question` / `AskUserQuestion`) when available, otherwise concise numbered options in plain text. |
-| `babysit` / `watch-pr` / Cursor `/autopilot` | Prefer Cindy's `cindy-github` plugin `pr_card` (native PR card + automatic CI & review follow-up) and `cindy_scheduler` for recurring checks. Never spin a shell `sleep` loop. |
-| `control-ui` (`cursor-team-kit`) | Cindy's `cindy_browser`, `cindy_computer`, or `baguette-simulator` (for iOS/Android simulators and real devices). |
-| `control-cli` (`cursor-team-kit`) | Direct shell commands / PTY / `cindy_exec` Bash in the workspace. |
-| `/deslop` (`cursor-team-kit`) | Apply `skills/unslop.md` + `skills/no-comments.md` + `skills/agents/comment-sicko.md` on the diff against base branch before committing. |
-| `/create-skill` (Cursor built-in) | Cindy's built-in `cindy-skill-creator` skill or project `.agents/skills/<name>/SKILL.md`. |
-| `.cursor/skills/` / `~/.cursor/skills/` | Project `.agents/skills/` (or `.claude/skills/` when repo uses Claude convention). |
-| `.cursor/worktrees/` | Git worktrees managed by `git worktree list` (and Cindy worktrees). Use `scripts/worktree-audit.sh` inside the `poteto-mode` skill directory. |
-| Cursor Bugbot / Cursor Automations (`benny`) | If the repo uses GitHub review bots, triage their comments via `playbooks/babysit.md` and `playbooks/references/bugbot-triage.md`; skip Cursor-cloud-only automation steps with a one-line note. |
+| `Task` tool / `poteto-agent` / `generalPurpose` | Active harness's native subagent tool (`invoke_subagent`, Claude Code `Agent`, Codex subagent, or `cindy_orca` workers). Start every delegate kickoff with `Read <poteto-mode-dir>/worker.md before anything else.` and instruct delegates to read pstack docs via `read_doc`. |
+| `todolist` / `TodoWrite` | Active harness's checklist tool (`update_steps`, `TodoWrite`, etc.). Copy playbook steps into it first. |
+| `AskQuestion` | Native structured question tool (`ask_question` / `AskUserQuestion`) when available, otherwise concise numbered options. |
+| `babysit` / `watch-pr` / Cursor `/autopilot` | Prefer Cindy's `cindy-github` plugin `pr_card` (native PR card + automatic CI & review follow-up) and `cindy_scheduler` for recurring checks. Never run a shell `sleep` loop. |
+| `control-ui` (`cursor-team-kit`) | Cindy's `cindy_browser`, `cindy_computer`, or `baguette-simulator`. |
+| `control-cli` (`cursor-team-kit`) | Direct shell commands in the workspace. |
+| `/deslop` (`cursor-team-kit`) | Apply `skills/unslop` + `skills/no-comments` + `agents/comment-sicko` over the diff before committing. |
+| `/create-skill` (Cursor built-in) | Cindy's `cindy-skill-creator` skill or project `.agents/skills/<name>/SKILL.md`. |
+| `.cursor/skills/` / `~/.cursor/skills/` | Project `.agents/skills/` (or `.claude/skills/` if the repo uses it). |
+| `.cursor/worktrees/` | Git worktrees from `git worktree list`. Use `scripts/worktree-audit.sh` inside the `poteto-mode` skill directory. |
+| Cursor Bugbot / Automations (`benny`) | Triage GitHub review bots via `playbooks/babysit` and `playbooks/references/bugbot-triage`; skip Cursor-cloud-only steps with a one-line note. |
 
-## 4. Bundled Runnable Scripts
+## 4. Static Bundled Scripts
 
-The `poteto-mode` skill directory ships executable upstream scripts directly beside `SKILL.md`:
+The `poteto-mode` skill directory ships two audited local helper scripts beside `SKILL.md` (static in the package, never fetched remotely):
 
-- `scripts/worktree-audit.sh` — audits git worktrees for cleanup (`playbooks/worktree-cleanup.md`)
-- `scripts/log.sh` — appends timestamped decision/run rows for `skills/show-me-your-work.md`
-
-For long-lived scheduled commands, resolve `realpath` of the `poteto-mode` skill directory first so Cindy rewrites it to the version-stable `/agent-skills/skills/` path.
+- `scripts/worktree-audit.sh` — audits git worktrees (`playbooks/worktree-cleanup`)
+- `scripts/log.sh` — appends timestamped decision rows (`skills/show-me-your-work`)

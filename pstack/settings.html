@@ -8,12 +8,16 @@
 </head>
 <body>
   <main class="root">
-    <section class="card meta-bar" aria-label="Upstream sync info">
+    <section class="card meta-bar" aria-label="Upstream sync status">
       <div class="meta-text">
-        <div class="meta-title" id="meta-title">pstack</div>
+        <div class="meta-title-row">
+          <span class="meta-title" id="meta-title">pstack</span>
+          <span class="pill" id="meta-version">v—</span>
+        </div>
         <div class="meta-sub" id="meta-sub">Loading upstream info…</div>
+        <div class="meta-sync" id="meta-sync"></div>
       </div>
-      <span class="pill" id="meta-version">v—</span>
+      <button type="button" class="btn" id="sync-btn">Check updates</button>
     </section>
 
     <section class="section">

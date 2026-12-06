@@ -1,16 +1,35 @@
 {
   "name": "pstack",
-  "description": "Lauren Tan (@poteto)'s rigorous engineering skill stack distilled for Cindy: /poteto-mode orchestrator, 22+ playbooks, 30+ workflow skills, 24 engineering principles, and native Cindy model-picker settings.",
+  "description": "Lauren Tan (@poteto)'s rigorous engineering skill stack natively adapted for Cindy: /poteto-mode orchestrator, 22+ playbooks, 30+ workflow skills, 24 principles, Cindy model-picker settings, and automatic zero-token upstream Markdown sync.",
   "whenToUse": "Use when the user asks for pstack, /poteto-mode, /pstack-help, rigorous engineering playbooks (bug-fix, feature, refactoring, perf, shipping, babysit, arena, swarm, interrogate, unslop, statechart, tdd, how, why), or engineering principles.",
   "tools": {
-    "get_role_models": {
-      "description": "Read the user's pstack reasoning budget and per-role Cindy model routes configured in plugin Settings (replaces ~/.cursor/rules/pstack-models.mdc)."
+    "read_doc": {
+      "description": "Read the latest synced pstack document by path (e.g. poteto-mode, pstack-help, playbooks/bug-fix, skills/arena, principles/principle-laziness-protocol, agents/comment-sicko, guide/02-poteto-mode). Uses live-synced cache when available and falls back to the bundled offline snapshot.",
+      "parameters": {
+        "/properties/path": {
+          "description": "Logical document path, such as poteto-mode, playbooks/bug-fix, skills/arena, or principles/principle-laziness-protocol."
+        },
+        "/properties/refresh": {
+          "description": "Set true to check cursor/plugins/pstack before returning the document."
+        }
+      }
     },
     "list_catalog": {
-      "description": "List all distilled pstack playbooks, workflow skills, engineering principles, guide pages, and upstream sync metadata.",
+      "description": "List all available pstack playbooks, workflow skills, engineering principles, subagent personas, guide chapters, and current upstream sync status.",
       "parameters": {
         "/properties/category": {
-          "description": "Filter catalog section: all, playbooks, skills, principles, or guide."
+          "description": "Filter catalog section: all, playbooks, skills, principles, agents, or guide."
+        }
+      }
+    },
+    "get_role_models": {
+      "description": "Read the user's pstack reasoning budget and per-role Cindy model routes configured in plugin Settings."
+    },
+    "sync_upstream": {
+      "description": "Check official cursor/plugins/pstack for newer Markdown docs (zero token, read-only) and incrementally cache updates locally.",
+      "parameters": {
+        "/properties/force": {
+          "description": "Set true to bypass the 6-hour check cooldown and query upstream immediately."
         }
       }
     }

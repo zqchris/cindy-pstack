@@ -10,15 +10,6 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const UPSTREAM_CONFIG_PATH = path.join(REPO_ROOT, 'config', 'upstream.json');
 const PKG_JSON_PATH = path.join(REPO_ROOT, 'package.json');
 
-function compareSemver(a, b) {
-  const pa = String(a).split('.').map((n) => Number.parseInt(n, 10) || 0);
-  const pb = String(b).split('.').map((n) => Number.parseInt(n, 10) || 0);
-  for (let i = 0; i < 3; i++) {
-    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
-  }
-  return 0;
-}
-
 function bumpPatch(version) {
   const [maj, min, pat] = String(version).split('.').map((n) => Number.parseInt(n, 10) || 0);
   return `${maj}.${min}.${pat + 1}`;
@@ -62,12 +53,11 @@ async function main() {
   const latestMsg = (latest.commit?.message || '').split('\n')[0];
 
   if (!force && latestSha === config.sha) {
-    console.log(`Already up to date at upstream SHA ${latestSha.slice(0, 7)} (${latestMsg}).`);
+    console.log(`Offline snapshot already up to date at upstream SHA ${latestSha.slice(0, 7)} (${latestMsg}).`);
     writeGithubOutput({ changed: 'false', sha: latestSha, version: config.pluginVersion });
     return;
   }
 
-  // Collect commit messages since previous pinned SHA
   const newCommitLines = [];
   for (const c of commits) {
     if (c.sha === config.sha) break;
@@ -92,11 +82,7 @@ async function main() {
     const upstreamDir = path.join(tmpRoot, config.upstreamPath);
     const upstreamPlugin = JSON.parse(fs.readFileSync(path.join(upstreamDir, 'plugin.json'), 'utf8'));
     const upstreamVersion = upstreamPlugin.version || config.upstreamVersion;
-
-    const nextPluginVersion =
-      compareSemver(upstreamVersion, config.pluginVersion) > 0
-        ? upstreamVersion
-        : bumpPatch(config.pluginVersion);
+    const nextPluginVersion = bumpPatch(config.pluginVersion);
 
     const updatedConfig = {
       ...config,
@@ -112,14 +98,14 @@ async function main() {
     fs.writeFileSync(PKG_JSON_PATH, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
 
     const releaseNotes = [
-      `Synced with upstream cursor/plugins/pstack v${upstreamVersion} (${latestSha.slice(0, 7)}).`,
+      `Refreshed bundled offline snapshot to cursor/plugins/pstack v${upstreamVersion} (${latestSha.slice(0, 7)}).`,
       ...(newCommitLines.length > 0 ? ['', ...newCommitLines.slice(0, 8)] : []),
     ].join('\n');
 
     execFileSync(
       process.execPath,
       [
-        path.join(__dirname, 'distill.mjs'),
+        path.join(__dirname, 'build.mjs'),
         '--upstream-dir',
         upstreamDir,
         '--release-notes',
